@@ -80,10 +80,13 @@ ENVIRONMENT_MAP = {
 #     return env
 
 # new
-def make(env_name, **kwargs):
+def make(env_name, **extra_kwargs):
     if env_name in ENVIRONMENTS:
-        env_name, kwargs = ENVIRONMENT_MAP[env_name]
-        kwargs["prepackaged_config"] = True
-        env = gym.make(env_name, obs_mode="rgbd", **kwargs)
-    else: env = gym.make(env_name, obs_mode="rgbd", **kwargs)
+        env_name, default_kwargs = ENVIRONMENT_MAP[env_name]
+        default_kwargs = default_kwargs.copy()
+        default_kwargs["prepackaged_config"] = True
+        default_kwargs.update(extra_kwargs)
+        env = gym.make(env_name, obs_mode="rgbd", **default_kwargs)
+    else:
+        env = gym.make(env_name, obs_mode="rgbd", **extra_kwargs)
     return env

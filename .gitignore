@@ -32,3 +32,11 @@ imgui.ini
 *.mp4
 *.png
 *.json
+
+# uv generated
+.python-version
+main.py
+pyproject.toml.back
+requirements.txt
+simpler_env/__init__.py.orig
+uv.lock

@@ -1,0 +1,66 @@
+--- a/SimplerEnv/ManiSkill2_real2sim/mani_skill2_real2sim/agents/configs/widowx/defaults.py
++++ b/SimplerEnv/ManiSkill2_real2sim/mani_skill2_real2sim/agents/configs/widowx/defaults.py
+@@ -296,9 +296,9 @@ class WidowXSinkCameraSetupConfig(WidowXDefaultConfig):
+                 # near=0.01,
+                 # far=10,
+                 # intrinsic = np.array([[623.588, 0, 319.501], [0, 623.588, 239.545], [0, 0, 1]])
+-                uid="3rd_view_camera",  # the camera used in the Bridge dataset
+-                p=[0.00, -0.16, 0.336],
+-                q=[0.909182, -0.0819809, 0.347277, 0.214629],
++                uid="3rd_view_camera",  # the camera used for real evaluation for the sink setup
++                p=[0.004, -0.21, 0.35],
++                q=[-0.907313, 0.0782, -0.36434, -0.194741],
+                 width=640,
+                 height=480,
+                 actor_uid="base_link",
+--- a/SimplerEnv/ManiSkill2_real2sim/mani_skill2_real2sim/envs/custom_scenes/base_env.py
++++ b/SimplerEnv/ManiSkill2_real2sim/mani_skill2_real2sim/envs/custom_scenes/base_env.py
+@@ -279,15 +279,14 @@ class CustomSceneEnv(BaseEnv):
+             if self.robot_uid in ['widowx', 'widowx_bridge_dataset_camera_setup']:
+                 qpos = np.array([-0.01840777,  0.0398835,   0.22242722,  -0.00460194,  1.36524296,  0.00153398, 0.037, 0.037])
+             elif self.robot_uid == 'widowx_sink_camera_setup':
+-                qpos = np.array([-0.01840777,  0.0398835,   0.22242722,  -0.00460194,  1.36524296,  0.00153398, 0.037, 0.037])
+-                # qpos = np.array([-0.2600599, -0.12875618, 0.04461369, -0.00652761, 1.7033415, -0.26983038, 0.037, 0.037])
++                qpos = np.array([-0.2600598931312561, -0.12875618040561676, 0.04461368918418884, -0.006527610123157501, 1.7033414840698242, -0.2698303759098053, 0.03700000047683716, 0.03700000047683716])
+             else:
+                 raise NotImplementedError(self.robot_uid)
+             
+             if self.robot_uid in ['widowx', 'widowx_bridge_dataset_camera_setup']:
+                 robot_init_height = 0.870
+             elif self.robot_uid == 'widowx_sink_camera_setup':
+-                robot_init_height = 0.870 # aligned setup
++                robot_init_height = 0.890 # aligned setup
+                 
+                 # robot_init_height = 0.85
+             else:
+--- a/SimplerEnv/ManiSkill2_real2sim/mani_skill2_real2sim/envs/custom_scenes/move_near_in_scene.py
++++ b/SimplerEnv/ManiSkill2_real2sim/mani_skill2_real2sim/envs/custom_scenes/move_near_in_scene.py
+@@ -53,7 +53,9 @@ class MoveNearInSceneEnv(CustomSceneEnv):
+         self.prepackaged_config = prepackaged_config
+         if self.prepackaged_config:
+             # use prepackaged evaluation configs (visual matching)
+-            kwargs.update(self._setup_prepackaged_env_init_config())
++            prepackaged = self._setup_prepackaged_env_init_config()
++            prepackaged.update(kwargs)
++            kwargs = prepackaged
+ 
+         super().__init__(**kwargs)
+ 
+--- a/SimplerEnv/simpler_env/__init__.py
++++ b/SimplerEnv/simpler_env/__init__.py
+@@ -83,7 +83,10 @@
+-def make(env_name, **kwargs):
++def make(env_name, **extra_kwargs):
+     if env_name in ENVIRONMENTS:
+-        env_name, kwargs = ENVIRONMENT_MAP[env_name]
+-        kwargs["prepackaged_config"] = True
+-        env = gym.make(env_name, obs_mode="rgbd", **kwargs)
+-    else: env = gym.make(env_name, obs_mode="rgbd", **kwargs)
++        env_name, default_kwargs = ENVIRONMENT_MAP[env_name]
++        default_kwargs = default_kwargs.copy()
++        default_kwargs["prepackaged_config"] = True
++        default_kwargs.update(extra_kwargs)
++        env = gym.make(env_name, obs_mode="rgbd", **default_kwargs)
++    else:
++        env = gym.make(env_name, obs_mode="rgbd", **extra_kwargs)
+     return env
